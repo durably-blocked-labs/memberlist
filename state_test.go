@@ -852,7 +852,15 @@ func TestMemberList_Ping(t *testing.T) {
 }
 
 func TestMemberList_ResetNodes(t *testing.T) {
-	m := GetMemberlist(t)
+	c := DefaultLANConfig()
+	c.Name = "observer"
+	c.BindAddr = "127.0.0.1"
+	c.BindPort = 0
+	m, err := newMemberlist(c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer m.Shutdown()
 	a1 := alive{Node: "test1", Addr: []byte{127, 0, 0, 1}, Incarnation: 1}
 	m.aliveNode(&a1, nil, false)
 	a2 := alive{Node: "test2", Addr: []byte{127, 0, 0, 2}, Incarnation: 1}
