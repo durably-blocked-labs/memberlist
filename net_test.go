@@ -286,41 +286,49 @@ func TestTCPPing(t *testing.T) {
 		tcp.SetDeadline(time.Now().Add(pingTimeMax))
 		conn, err := tcp.AcceptTCP()
 		if err != nil {
-			t.Fatalf("failed to connect: %s", err)
+			t.Errorf("failed to connect: %s", err)
+			return
 		}
 		defer conn.Close()
 
 		msgType, _, dec, err := m.readTCP(conn)
 		if err != nil {
-			t.Fatalf("failed to read ping: %s", err)
+			t.Errorf("failed to read ping: %s", err)
+			return
 		}
 
 		if msgType != pingMsg {
-			t.Fatalf("expecting ping, got message type (%d)", msgType)
+			t.Errorf("expecting ping, got message type (%d)", msgType)
+			return
 		}
 
 		var pingIn ping
 		if err := dec.Decode(&pingIn); err != nil {
-			t.Fatalf("failed to decode ping: %s", err)
+			t.Errorf("failed to decode ping: %s", err)
+			return
 		}
 
 		if pingIn.SeqNo != pingOut.SeqNo {
-			t.Fatalf("sequence number isn't correct (%d) vs (%d)", pingIn.SeqNo, pingOut.SeqNo)
+			t.Errorf("sequence number isn't correct (%d) vs (%d)", pingIn.SeqNo, pingOut.SeqNo)
+			return
 		}
 
 		if pingIn.Node != pingOut.Node {
-			t.Fatalf("node name isn't correct (%s) vs (%s)", pingIn.Node, pingOut.Node)
+			t.Errorf("node name isn't correct (%s) vs (%s)", pingIn.Node, pingOut.Node)
+			return
 		}
 
 		ack := ackResp{pingIn.SeqNo, nil}
 		out, err := encode(ackRespMsg, &ack)
 		if err != nil {
-			t.Fatalf("failed to encode ack: %s", err)
+			t.Errorf("failed to encode ack: %s", err)
+			return
 		}
 
 		err = m.rawSendMsgTCP(conn, out.Bytes())
 		if err != nil {
-			t.Fatalf("failed to send ack: %s", err)
+			t.Errorf("failed to send ack: %s", err)
+			return
 		}
 	}()
 	deadline := time.Now().Add(pingTimeout)
@@ -337,29 +345,34 @@ func TestTCPPing(t *testing.T) {
 		tcp.SetDeadline(time.Now().Add(pingTimeMax))
 		conn, err := tcp.AcceptTCP()
 		if err != nil {
-			t.Fatalf("failed to connect: %s", err)
+			t.Errorf("failed to connect: %s", err)
+			return
 		}
 		defer conn.Close()
 
 		_, _, dec, err := m.readTCP(conn)
 		if err != nil {
-			t.Fatalf("failed to read ping: %s", err)
+			t.Errorf("failed to read ping: %s", err)
+			return
 		}
 
 		var pingIn ping
 		if err := dec.Decode(&pingIn); err != nil {
-			t.Fatalf("failed to decode ping: %s", err)
+			t.Errorf("failed to decode ping: %s", err)
+			return
 		}
 
 		ack := ackResp{pingIn.SeqNo + 1, nil}
 		out, err := encode(ackRespMsg, &ack)
 		if err != nil {
-			t.Fatalf("failed to encode ack: %s", err)
+			t.Errorf("failed to encode ack: %s", err)
+			return
 		}
 
 		err = m.rawSendMsgTCP(conn, out.Bytes())
 		if err != nil {
-			t.Fatalf("failed to send ack: %s", err)
+			t.Errorf("failed to send ack: %s", err)
+			return
 		}
 	}()
 	deadline = time.Now().Add(pingTimeout)
@@ -376,24 +389,28 @@ func TestTCPPing(t *testing.T) {
 		tcp.SetDeadline(time.Now().Add(pingTimeMax))
 		conn, err := tcp.AcceptTCP()
 		if err != nil {
-			t.Fatalf("failed to connect: %s", err)
+			t.Errorf("failed to connect: %s", err)
+			return
 		}
 		defer conn.Close()
 
 		_, _, _, err = m.readTCP(conn)
 		if err != nil {
-			t.Fatalf("failed to read ping: %s", err)
+			t.Errorf("failed to read ping: %s", err)
+			return
 		}
 
 		bogus := indirectPingReq{}
 		out, err := encode(indirectPingMsg, &bogus)
 		if err != nil {
-			t.Fatalf("failed to encode bogus msg: %s", err)
+			t.Errorf("failed to encode bogus msg: %s", err)
+			return
 		}
 
 		err = m.rawSendMsgTCP(conn, out.Bytes())
 		if err != nil {
-			t.Fatalf("failed to send bogus msg: %s", err)
+			t.Errorf("failed to send bogus msg: %s", err)
+			return
 		}
 	}()
 	deadline = time.Now().Add(pingTimeout)
@@ -437,7 +454,7 @@ func TestTCPPushPull(t *testing.T) {
 		StateChange: time.Now().Add(-1 * time.Second),
 	})
 
-	addr := fmt.Sprintf("%s:%d", m.config.BindAddr, m.config.BindPort)
+	addr := net.JoinHostPort(m.config.BindAddr, fmt.Sprint(m.config.BindPort))
 	conn, err := net.Dial("tcp", addr)
 	if err != nil {
 		t.Fatalf("unexpected err %s", err)

@@ -852,7 +852,15 @@ func TestMemberList_Ping(t *testing.T) {
 }
 
 func TestMemberList_ResetNodes(t *testing.T) {
-	m := GetMemberlist(t)
+	c := DefaultLANConfig()
+	c.Name = "observer"
+	c.BindAddr = "127.0.0.1"
+	c.BindPort = 0
+	m, err := newMemberlist(c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer m.Shutdown()
 	a1 := alive{Node: "test1", Addr: []byte{127, 0, 0, 1}, Incarnation: 1}
 	m.aliveNode(&a1, nil, false)
 	a2 := alive{Node: "test2", Addr: []byte{127, 0, 0, 2}, Incarnation: 1}
@@ -862,6 +870,16 @@ func TestMemberList_ResetNodes(t *testing.T) {
 	d := dead{Node: "test2", Incarnation: 1}
 	m.deadNode(&d)
 
+	m.config.GossipToTheDeadTime = 100 * time.Millisecond
+	m.resetNodes()
+	if len(m.nodes) != 3 {
+		t.Fatalf("Bad length")
+	}
+	if _, ok := m.nodeMap["test2"]; !ok {
+		t.Fatalf("test2 should not be unmapped")
+	}
+
+	time.Sleep(200 * time.Millisecond)
 	m.resetNodes()
 	if len(m.nodes) != 2 {
 		t.Fatalf("Bad length")
