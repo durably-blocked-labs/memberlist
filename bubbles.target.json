@@ -1,0 +1,4 @@
+{
+  "package": ".",
+  "model_inputs": ["bubbles_control_test.go", "state.go", "LAB_CONTROL.md"]
+}
